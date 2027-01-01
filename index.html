@@ -66,7 +66,7 @@
 (() => {
   "use strict";
   // Replace this with the existing IDOS Cloudflare Worker URL (not the Apps Script URL).
-  const API_URL = "https://YOUR-EXISTING-IDOS-CLOUDFLARE-WORKER.workers.dev";
+  const API_URL = "https://idos-prize-committee.naeembadagi2.workers.dev/";
   const TOKEN_KEY = "IDOS_PRIZE_TOKEN";
   const state = { token: sessionStorage.getItem(TOKEN_KEY) || "", podiums: [], selectedPodium: null, participants: [] };
   const $ = id => document.getElementById(id);
