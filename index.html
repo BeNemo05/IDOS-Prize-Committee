@@ -22,6 +22,7 @@
     .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:13px;margin-top:16px}table{border-collapse:collapse;width:100%;min-width:650px}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid #24364d;font-size:13px}th{color:#9fb3cb;background:#0b1627;font-size:10px;letter-spacing:.12em;text-transform:uppercase}tr:last-child td{border-bottom:0}.status{display:inline-flex;border-radius:999px;padding:4px 9px;background:#064e3b;color:#a7f3d0;font-size:11px;font-weight:800}
     .empty{border:1px dashed #344966;border-radius:14px;padding:35px 20px;text-align:center;color:var(--muted);margin-top:20px}.empty strong{display:block;color:var(--text);margin-bottom:5px}
     .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}.note{color:var(--muted);font-size:12px}.loading{display:inline-block;width:14px;height:14px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:7px}@keyframes spin{to{transform:rotate(360deg)}}
+    #resultWorkflow select{min-width:125px;padding:9px 10px;font-size:12px}#resultWorkflow .panel{background:#0d192b}#resultWorkflow td{vertical-align:middle}#resultWorkflow input[type=checkbox]{accent-color:#38bdf8;width:16px;height:16px}
     @media(max-width:850px){.workspace{grid-template-columns:1fr}.side{position:static}.podium-list{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.login-wrap{margin:25px auto}.shell{padding:18px 14px 45px}}
     @media(max-width:520px){header{align-items:flex-start}.top-right{flex-direction:column;align-items:flex-end}.panel{padding:18px}.select-row{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:10px}.stat strong{font-size:20px}}
   </style>
@@ -68,7 +69,7 @@
   // Replace this with the existing IDOS Cloudflare Worker URL (not the Apps Script URL).
   const API_URL = "https://idos-prize-committee.naeembadagi2.workers.dev/";
   const TOKEN_KEY = "IDOS_PRIZE_TOKEN";
-  const state = { token: sessionStorage.getItem(TOKEN_KEY) || "", podiums: [], selectedPodium: null, participants: [] };
+  const state = { token: sessionStorage.getItem(TOKEN_KEY) || "", podiums: [], selectedPodium: null, participants: [], resultData: null, resultEntries: [] };
   const $ = id => document.getElementById(id);
 
   async function api(action, payload = {}) {
@@ -129,7 +130,7 @@
   }
 
   function selectPodium(podium) {
-    state.selectedPodium = podium; state.participants = []; renderPodiums();
+    state.selectedPodium = podium; state.participants = []; state.resultData = null; state.resultEntries = []; renderPodiums();
     $("selectedPodiumTitle").textContent = podium.podiumName;
     $("selectedPodiumSub").textContent = podium.description || "Choose an event assigned to this Podium.";
     $("eventPicker").classList.remove("hidden"); $("participantError").textContent = "";
@@ -158,21 +159,101 @@
     [["Present",summary.present ?? data.participants.length],["Total",summary.total ?? data.participants.length],["Absent",summary.absent ?? 0]].forEach(([label,value]) => { const card=document.createElement("div");card.className="stat";const strong=document.createElement("strong");strong.textContent=value;const span=document.createElement("span");span.textContent=label;card.append(strong,span);stats.append(card); });
     wrap.append(stats);
     const heading = document.createElement("div"); heading.className="toolbar"; const title=document.createElement("strong");title.textContent=`Present participants · ${data.event?.eventName || $("eventSelect").selectedOptions[0]?.textContent || "Selected event"}`; const count=document.createElement("span");count.className="pill";count.textContent=`${state.participants.length} present`;heading.append(title,count);wrap.append(heading);
-    if (!state.participants.length) { const empty=document.createElement("div");empty.className="empty";empty.innerHTML="<strong>No present participants</strong>There are currently no participants marked PRESENT for this event.";wrap.append(empty); }
-    else {
+    if (!state.participants.length) {
+      const empty=document.createElement("div");empty.className="empty";empty.innerHTML="<strong>No present participants</strong>There are currently no participants marked PRESENT for this event.";wrap.append(empty);
+    } else {
       const tableWrap=document.createElement("div");tableWrap.className="table-wrap";const table=document.createElement("table");
       const thead=document.createElement("thead");thead.innerHTML="<tr><th>#</th><th>Participant</th><th>Contingent / Team</th><th>Entry type</th><th>Slot</th><th>Attendance</th></tr>";table.append(thead);
       const tbody=document.createElement("tbody");
       state.participants.forEach((p,i)=>{const tr=document.createElement("tr");const values=[i+1,p.participantName||p.name||"—",p.teamName||p.contingentName||p.contingent||"—",p.entryType||"—",p.slotNumber||"—"];values.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});const td=document.createElement("td");const badge=document.createElement("span");badge.className="status";badge.textContent="PRESENT";td.append(badge);tr.append(td);tbody.append(tr);});
       table.append(tbody);tableWrap.append(table);wrap.append(tableWrap);
     }
-    const footer=document.createElement("div");footer.className="toolbar";const note=document.createElement("span");note.className="note";note.textContent="This is the attendance snapshot from the shared IDOS participant source. Result preparation is the next module.";footer.append(note);wrap.append(footer);
+    const resultHost=document.createElement("div");resultHost.id="resultWorkflow";resultHost.style.marginTop="22px";wrap.append(resultHost);
     $("participantArea").replaceChildren(wrap);
+    loadExistingResult();
+  }
+
+  async function loadExistingResult() {
+    const host=$("resultWorkflow");
+    host.innerHTML='<div class="note"><span class="loading"></span>Checking for an existing result draft…</div>';
+    try {
+      const podium=state.selectedPodium, eventId=$("eventSelect").value;
+      const data=await api("prize.getResults",{prizeToken:state.token,podiumId:podium.podiumId,eventId});
+      if(data && data.exists) {
+        state.resultData=data; state.resultEntries=data.entries||[];
+        renderResultEditor();
+      } else {
+        state.resultData=null; state.resultEntries=[];
+        renderPrepareButton();
+      }
+    } catch(err) { host.innerHTML=""; $("participantError").textContent=err.message; }
+  }
+
+  function renderPrepareButton() {
+    const host=$("resultWorkflow"); host.innerHTML="";
+    const box=document.createElement("div");box.className="panel";box.style.padding="18px";
+    const h=document.createElement("strong");h.textContent="Prepare event results";h.style.display="block";h.style.marginBottom="5px";
+    const p=document.createElement("p");p.className="note";p.textContent="Create a result draft from the official PRESENT list. Team entries are grouped so one outcome applies to all members.";
+    const btn=document.createElement("button");btn.className="btn";btn.textContent="Prepare Results";btn.style.marginTop="14px";btn.addEventListener("click",prepareResults);
+    box.append(h,p,btn);host.append(box);
+  }
+
+  async function prepareResults() {
+    const host=$("resultWorkflow"), podium=state.selectedPodium, eventId=$("eventSelect").value;
+    host.innerHTML='<div class="note"><span class="loading"></span>Preparing result draft…</div>';
+    try {
+      const data=await api("prize.prepareResults",{prizeToken:state.token,podiumId:podium.podiumId,eventId});
+      state.resultData=data;state.resultEntries=data.entries||[];renderResultEditor();
+    } catch(err) { host.textContent=err.message; }
+  }
+
+  function renderResultEditor() {
+    const data=state.resultData||{}, result=data.result||{}, locked=!!data.locked;
+    const host=$("resultWorkflow");host.innerHTML="";
+    const panel=document.createElement("div");panel.className="panel";panel.style.padding="18px";
+    const head=document.createElement("div");head.className="toolbar";
+    const title=document.createElement("strong");title.textContent="Event result draft";
+    const status=document.createElement("span");status.className="pill";status.textContent=locked?"SUBMITTED · LOCKED":(result.status||"DRAFT");head.append(title,status);panel.append(head);
+    const intro=document.createElement("p");intro.className="note";intro.textContent=`${data.summary?.entries||state.resultEntries.length} team/solo entries · ${data.summary?.participants||0} participants. Enter each entry's final outcome once; it applies to all members.`;panel.append(intro);
+    if(data.summary?.missingContingent) {const warning=document.createElement("p");warning.className="error";warning.textContent=`Warning: ${data.summary.missingContingent} entry/entries have no ContingentID. Resolve this before final submission.`;panel.append(warning);}
+    const tableWrap=document.createElement("div");tableWrap.className="table-wrap";const table=document.createElement("table");table.style.minWidth="900px";
+    const thead=document.createElement("thead");thead.innerHTML="<tr><th>Team / entry</th><th>Participants</th><th>Qualification</th><th>Placement</th><th>NPOR</th><th>NPOQ</th></tr>";table.append(thead);
+    const tbody=document.createElement("tbody");
+    state.resultEntries.forEach((entry,index)=>{
+      const tr=document.createElement("tr");
+      const team=document.createElement("td");team.textContent=entry.teamName||entry.participants?.map(x=>x.participantName).join(", ")||`Entry ${index+1}`;tr.append(team);
+      const members=document.createElement("td");members.textContent=(entry.participants||[]).map(x=>x.participantName).join(", ")||"—";tr.append(members);
+      const q=document.createElement("td");const qs=document.createElement("select");qs.dataset.field="qualificationStatus";qs.dataset.entryId=entry.entryId;qs.innerHTML='<option value="">Not set</option><option value="QUALIFIED">Qualified</option><option value="NOT_QUALIFIED">Not Qualified</option>';qs.value=entry.qualificationStatus||"";qs.disabled=locked;q.append(qs);tr.append(q);
+      const place=document.createElement("td");const ps=document.createElement("select");ps.dataset.field="placement";ps.dataset.entryId=entry.entryId;ps.innerHTML='<option value="">No placement</option><option value="FIRST">First</option><option value="SECOND">Second</option><option value="THIRD">Third</option>';ps.value=entry.placement||"";ps.disabled=locked;place.append(ps);tr.append(place);
+      [["npor","NPOR"],["npoq","NPOQ"]].forEach(([field,label])=>{const td=document.createElement("td");const lab=document.createElement("label");lab.style.margin="0";lab.style.display="flex";lab.style.alignItems="center";lab.style.gap="7px";const cb=document.createElement("input");cb.type="checkbox";cb.style.width="auto";cb.checked=!!entry[field];cb.dataset.field=field;cb.dataset.entryId=entry.entryId;cb.disabled=locked;lab.append(cb,document.createTextNode("Yes"));td.append(lab);tr.append(td);});
+      tbody.append(tr);
+    });
+    table.append(tbody);tableWrap.append(table);panel.append(tableWrap);
+    const foot=document.createElement("div");foot.className="toolbar";
+    const note=document.createElement("span");note.className="note";note.textContent=locked?"Submitted results are locked in this phase.":"Draft only. No points are credited until the later final-submission step.";
+    foot.append(note);
+    if(!locked){const save=document.createElement("button");save.className="btn";save.textContent="Save Draft";save.addEventListener("click",saveDraft);foot.append(save);}
+    panel.append(foot);host.append(panel);
+  }
+
+  async function saveDraft(event) {
+    const btn=event.currentTarget, host=$("resultWorkflow");
+    const changes=state.resultEntries.map(entry=>{
+      const value=field=>{const el=host.querySelector(`[data-entry-id="${CSS.escape(entry.entryId)}"][data-field="${field}"]`);return el?(el.type==="checkbox"?el.checked:el.value):(entry[field]??"");};
+      return {entryId:entry.entryId,qualificationStatus:value("qualificationStatus"),placement:value("placement"),npor:value("npor"),npoq:value("npoq")};
+    });
+    if(!changes.length){$("participantError").textContent="There are no result entries to save.";return;}
+    setBusy(btn,true,"Saving draft…");
+    try {
+      const response=await api("prize.saveResults",{prizeToken:state.token,resultId:state.resultData.result.resultId,entries:changes});
+      state.resultData=response.result;state.resultEntries=response.result.entries||[];renderResultEditor();
+      const msg=document.createElement("p");msg.className="success";msg.textContent="Draft results saved successfully.";$("resultWorkflow").prepend(msg);
+    } catch(err) { $("participantError").textContent=err.message;setBusy(btn,false); }
   }
 
   $("logoutBtn").addEventListener("click", async () => {
     try { if (state.token) await api("prize.logout", { prizeToken: state.token }); } catch (_) {}
-    sessionStorage.removeItem(TOKEN_KEY); state.token=""; state.podiums=[]; state.selectedPodium=null; showLogin();
+    sessionStorage.removeItem(TOKEN_KEY); state.token=""; state.podiums=[]; state.selectedPodium=null; state.resultData=null; state.resultEntries=[]; showLogin();
   });
 
   restoreSession();
