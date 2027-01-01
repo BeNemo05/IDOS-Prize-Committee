@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>IDOS 2.0 | Prize Committee</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#111c2e;--panel2:#17243a;--line:#263750;--text:#edf3fb;--muted:#9aabc1;--accent:#7dd3fc;--accent2:#38bdf8;--good:#34d399;--bad:#fb7185;--shadow:0 18px 50px #0005}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 500px at 80% -10%,#173657 0%,transparent 60%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial}
+    button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1180px;margin:auto;padding:28px 22px 60px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:30px}.brand{display:flex;align-items:center;gap:13px}.mark{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#38bdf8,#2563eb);display:grid;place-items:center;font-weight:900;color:#071525;letter-spacing:-1px}.brand small{display:block;color:var(--muted);letter-spacing:.13em;font-size:10px;font-weight:800}.brand strong{font-size:17px;letter-spacing:.02em}.top-right{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px}
+    .pill{border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12px;color:var(--muted)}
+    .hero{margin:22px 0 26px}.eyebrow{color:var(--accent);font-size:11px;letter-spacing:.18em;font-weight:800;text-transform:uppercase}.hero h1{font-size:clamp(28px,4vw,42px);line-height:1.1;margin:8px 0}.hero p{color:var(--muted);margin:0;max-width:650px}
+    .panel{background:linear-gradient(160deg,#142238,#101a2a);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:24px}.login-wrap{max-width:470px;margin:60px auto}.panel h2{margin:0 0 5px;font-size:20px}.sub{color:var(--muted);margin:0 0 22px;font-size:13px}
+    label{display:block;font-size:12px;color:#c2d0e1;font-weight:700;margin:15px 0 7px}input,select{width:100%;background:#0b1525;border:1px solid #30435e;border-radius:11px;padding:13px 14px;color:var(--text);outline:none}input:focus,select:focus{border-color:var(--accent2);box-shadow:0 0 0 3px #38bdf822}
+    .btn{border:0;border-radius:11px;padding:12px 17px;font-weight:800;background:linear-gradient(135deg,#7dd3fc,#38bdf8);color:#062033}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.secondary{background:#1d2d45;color:#dbeafe;border:1px solid #344966}.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}.btn.full{width:100%;margin-top:20px}
+    .error{color:var(--bad);font-size:13px;margin-top:12px;min-height:18px}.success{color:var(--good)}.hidden{display:none!important}
+    .workspace{display:grid;grid-template-columns:330px 1fr;gap:20px;align-items:start}.side{position:sticky;top:18px}.section-label{font-size:11px;color:var(--muted);letter-spacing:.15em;font-weight:800;text-transform:uppercase;margin-bottom:12px}
+    .podium-list{display:grid;gap:9px}.podium{width:100%;text-align:left;background:#0c1728;border:1px solid var(--line);border-radius:12px;padding:13px;color:var(--text)}.podium.active{border-color:var(--accent2);background:#12304a}.podium strong{display:block}.podium span{font-size:12px;color:var(--muted)}
+    .main-panel{min-height:440px}.step-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.step-head h2{font-size:23px}.select-row{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}.stat{background:#0b1627;border:1px solid var(--line);border-radius:13px;padding:13px}.stat strong{display:block;font-size:24px}.stat span{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:13px;margin-top:16px}table{border-collapse:collapse;width:100%;min-width:650px}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid #24364d;font-size:13px}th{color:#9fb3cb;background:#0b1627;font-size:10px;letter-spacing:.12em;text-transform:uppercase}tr:last-child td{border-bottom:0}.status{display:inline-flex;border-radius:999px;padding:4px 9px;background:#064e3b;color:#a7f3d0;font-size:11px;font-weight:800}
+    .empty{border:1px dashed #344966;border-radius:14px;padding:35px 20px;text-align:center;color:var(--muted);margin-top:20px}.empty strong{display:block;color:var(--text);margin-bottom:5px}
+    .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}.note{color:var(--muted);font-size:12px}.loading{display:inline-block;width:14px;height:14px;border:2px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:7px}@keyframes spin{to{transform:rotate(360deg)}}
+    @media(max-width:850px){.workspace{grid-template-columns:1fr}.side{position:static}.podium-list{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.login-wrap{margin:25px auto}.shell{padding:18px 14px 45px}}
+    @media(max-width:520px){header{align-items:flex-start}.top-right{flex-direction:column;align-items:flex-end}.panel{padding:18px}.select-row{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:10px}.stat strong{font-size:20px}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><div class="mark">ID</div><div><small>INVICTUS DIGITAL OPERATIONS SYSTEM</small><strong>PRIZE COMMITTEE</strong></div></div>
+    <div class="top-right"><span class="pill">IDOS 2.0 · Secure workspace</span><button id="logoutBtn" class="btn ghost hidden">Log out</button></div>
+  </header>
+
+  <section id="loginView" class="login-wrap panel">
+    <div class="eyebrow">Operator access</div><h2>Sign in to Prize Committee</h2>
+    <p class="sub">Use your registered fest ID, operator email and six-digit PIN.</p>
+    <form id="loginForm">
+      <label for="festId">Fest ID</label><input id="festId" autocomplete="organization" required placeholder="Enter your Fest ID">
+      <label for="email">Registered email</label><input id="email" type="email" autocomplete="username" required placeholder="name@example.com">
+      <label for="pin">Six-digit PIN</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" required placeholder="••••••">
+      <button id="loginBtn" class="btn full" type="submit">Sign in</button><div id="loginError" class="error" role="alert"></div>
+    </form>
+  </section>
+
+  <section id="appView" class="hidden">
+    <div class="hero"><div class="eyebrow">Results operations</div><h1>Prize Committee</h1><p>Select a Podium and one of its assigned events to load the official present-participant list.</p></div>
+    <div class="workspace">
+      <aside class="panel side">
+        <div class="section-label">01 / Select Podium</div><div id="podiumList" class="podium-list"><div class="note">Loading Podiums…</div></div>
+        <div id="podiumError" class="error"></div>
+      </aside>
+      <main class="panel main-panel">
+        <div class="step-head"><div><div class="eyebrow">02 / Event & attendance</div><h2 id="selectedPodiumTitle">Choose a Podium</h2><p class="sub" id="selectedPodiumSub">Events assigned to the selected Podium will appear here.</p></div><span class="pill">Read-only stage</span></div>
+        <div id="eventPicker" class="hidden">
+          <div class="select-row"><div><label for="eventSelect">Assigned event</label><select id="eventSelect"><option value="">Select an event</option></select></div><button id="loadParticipantsBtn" class="btn" disabled>Load present list</button></div>
+        </div>
+        <div id="participantArea"><div class="empty"><strong>Ready when you are</strong>Select a Podium, then choose an assigned event.</div></div>
+        <div id="participantError" class="error"></div>
+      </main>
+    </div>
+  </section>
+</div>
+<script>
+(() => {
+  "use strict";
+  // Replace this with the existing IDOS Cloudflare Worker URL (not the Apps Script URL).
+  const API_URL = "https://YOUR-EXISTING-IDOS-CLOUDFLARE-WORKER.workers.dev";
+  const TOKEN_KEY = "IDOS_PRIZE_TOKEN";
+  const state = { token: sessionStorage.getItem(TOKEN_KEY) || "", podiums: [], selectedPodium: null, participants: [] };
+  const $ = id => document.getElementById(id);
+
+  async function api(action, payload = {}) {
+    if (!API_URL || API_URL.includes("YOUR-EXISTING")) throw new Error("Set API_URL in index.html to your existing Cloudflare Worker URL.");
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, payload })
+    });
+    let body;
+    try { body = await response.json(); } catch (_) { throw new Error("The API returned an unreadable response."); }
+    if (!response.ok || !body.success) throw new Error(body.message || `API request failed (${response.status}).`);
+    return body.data;
+  }
+
+  function showLogin(message = "") {
+    $("loginView").classList.remove("hidden"); $("appView").classList.add("hidden");
+    $("logoutBtn").classList.add("hidden"); $("loginError").textContent = message;
+  }
+  function showApp() { $("loginView").classList.add("hidden"); $("appView").classList.remove("hidden"); $("logoutBtn").classList.remove("hidden"); }
+  function setBusy(button, busy, label) { button.disabled = busy; button.dataset.label ||= button.textContent; button.innerHTML = busy ? `<span class="loading"></span>${label}` : button.dataset.label; }
+
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const btn = $("loginBtn"); setBusy(btn, true, "Signing in…"); $("loginError").textContent = "";
+    try {
+      const data = await api("prize.login", { festId: $("festId").value.trim(), email: $("email").value.trim(), pin: $("pin").value.trim(), deviceInfo: navigator.userAgent.slice(0, 180) });
+      state.token = data.prizeToken; sessionStorage.setItem(TOKEN_KEY, state.token);
+      showApp(); await loadPodiums();
+    } catch (err) { $("loginError").textContent = err.message; }
+    finally { setBusy(btn, false); }
+  });
+
+  async function restoreSession() {
+    if (!state.token) return showLogin();
+    try { await api("prize.validateSession", { prizeToken: state.token }); showApp(); await loadPodiums(); }
+    catch (err) { sessionStorage.removeItem(TOKEN_KEY); state.token = ""; showLogin(err.message); }
+  }
+
+  async function loadPodiums() {
+    $("podiumList").innerHTML = '<div class="note"><span class="loading"></span>Loading Podiums…</div>';
+    try {
+      const data = await api("prize.getPodiums", { prizeToken: state.token });
+      state.podiums = data.podiums || [];
+      renderPodiums();
+      if (!state.podiums.length) $("podiumList").innerHTML = '<div class="empty"><strong>No active Podiums</strong>Create or activate a Podium in Manage Podiums.</div>';
+    } catch (err) { $("podiumList").innerHTML = ""; $("podiumError").textContent = err.message; }
+  }
+
+  function renderPodiums() {
+    $("podiumList").innerHTML = "";
+    state.podiums.forEach(podium => {
+      const button = document.createElement("button"); button.className = "podium" + (state.selectedPodium?.podiumId === podium.podiumId ? " active" : "");
+      const title = document.createElement("strong"); title.textContent = podium.podiumName;
+      const meta = document.createElement("span"); meta.textContent = `${(podium.events || []).length} assigned event(s)`;
+      button.append(title, meta); button.addEventListener("click", () => selectPodium(podium)); $("podiumList").append(button);
+    });
+  }
+
+  function selectPodium(podium) {
+    state.selectedPodium = podium; state.participants = []; renderPodiums();
+    $("selectedPodiumTitle").textContent = podium.podiumName;
+    $("selectedPodiumSub").textContent = podium.description || "Choose an event assigned to this Podium.";
+    $("eventPicker").classList.remove("hidden"); $("participantError").textContent = "";
+    const select = $("eventSelect"); select.innerHTML = '<option value="">Select an event</option>';
+    (podium.events || []).forEach(event => { const option = document.createElement("option"); option.value = event.eventId; option.textContent = event.eventName + (event.eventCode ? ` (${event.eventCode})` : ""); select.append(option); });
+    $("loadParticipantsBtn").disabled = true;
+    $("participantArea").innerHTML = '<div class="empty"><strong>Podium selected</strong>Now choose one of its assigned events.</div>';
+  }
+
+  $("eventSelect").addEventListener("change", () => { $("loadParticipantsBtn").disabled = !$("eventSelect").value; $("participantError").textContent = ""; });
+  $("loadParticipantsBtn").addEventListener("click", async () => {
+    const eventId = $("eventSelect").value, podium = state.selectedPodium; if (!eventId || !podium) return;
+    const btn = $("loadParticipantsBtn"); setBusy(btn, true, "Loading list…"); $("participantError").textContent = "";
+    $("participantArea").innerHTML = '<div class="empty"><span class="loading"></span>Loading the present-participant list…</div>';
+    try {
+      const data = await api("prize.getParticipants", { prizeToken: state.token, podiumId: podium.podiumId, eventId });
+      state.participants = data.participants || []; renderParticipants(data);
+    } catch (err) { $("participantArea").innerHTML = ""; $("participantError").textContent = err.message; }
+    finally { setBusy(btn, false); }
+  });
+
+  function renderParticipants(data) {
+    const summary = data.summary || {};
+    const wrap = document.createElement("div");
+    const stats = document.createElement("div"); stats.className = "stats";
+    [["Present",summary.present ?? data.participants.length],["Total",summary.total ?? data.participants.length],["Absent",summary.absent ?? 0]].forEach(([label,value]) => { const card=document.createElement("div");card.className="stat";const strong=document.createElement("strong");strong.textContent=value;const span=document.createElement("span");span.textContent=label;card.append(strong,span);stats.append(card); });
+    wrap.append(stats);
+    const heading = document.createElement("div"); heading.className="toolbar"; const title=document.createElement("strong");title.textContent=`Present participants · ${data.event?.eventName || $("eventSelect").selectedOptions[0]?.textContent || "Selected event"}`; const count=document.createElement("span");count.className="pill";count.textContent=`${state.participants.length} present`;heading.append(title,count);wrap.append(heading);
+    if (!state.participants.length) { const empty=document.createElement("div");empty.className="empty";empty.innerHTML="<strong>No present participants</strong>There are currently no participants marked PRESENT for this event.";wrap.append(empty); }
+    else {
+      const tableWrap=document.createElement("div");tableWrap.className="table-wrap";const table=document.createElement("table");
+      const thead=document.createElement("thead");thead.innerHTML="<tr><th>#</th><th>Participant</th><th>Contingent / Team</th><th>Entry type</th><th>Slot</th><th>Attendance</th></tr>";table.append(thead);
+      const tbody=document.createElement("tbody");
+      state.participants.forEach((p,i)=>{const tr=document.createElement("tr");const values=[i+1,p.participantName||p.name||"—",p.teamName||p.contingentName||p.contingent||"—",p.entryType||"—",p.slotNumber||"—"];values.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td);});const td=document.createElement("td");const badge=document.createElement("span");badge.className="status";badge.textContent="PRESENT";td.append(badge);tr.append(td);tbody.append(tr);});
+      table.append(tbody);tableWrap.append(table);wrap.append(tableWrap);
+    }
+    const footer=document.createElement("div");footer.className="toolbar";const note=document.createElement("span");note.className="note";note.textContent="This is the attendance snapshot from the shared IDOS participant source. Result preparation is the next module.";footer.append(note);wrap.append(footer);
+    $("participantArea").replaceChildren(wrap);
+  }
+
+  $("logoutBtn").addEventListener("click", async () => {
+    try { if (state.token) await api("prize.logout", { prizeToken: state.token }); } catch (_) {}
+    sessionStorage.removeItem(TOKEN_KEY); state.token=""; state.podiums=[]; state.selectedPodium=null; showLogin();
+  });
+
+  restoreSession();
+})();
+</script>
+</body>
+</html>
