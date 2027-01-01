@@ -69,7 +69,7 @@
   // Replace this with the existing IDOS Cloudflare Worker URL (not the Apps Script URL).
   const API_URL = "https://idos-prize-committee.naeembadagi2.workers.dev/";
   const TOKEN_KEY = "IDOS_PRIZE_TOKEN";
-  const state = { token: sessionStorage.getItem(TOKEN_KEY) || "", podiums: [], selectedPodium: null, participants: [], resultData: null, resultEntries: [] };
+  const state = { token: sessionStorage.getItem(TOKEN_KEY) || "", podiums: [], selectedPodium: null, participants: [], resultData: null, resultEntries: [], submission: null };
   const $ = id => document.getElementById(id);
 
   async function api(action, payload = {}) {
@@ -130,7 +130,7 @@
   }
 
   function selectPodium(podium) {
-    state.selectedPodium = podium; state.participants = []; state.resultData = null; state.resultEntries = []; renderPodiums();
+    state.selectedPodium = podium; state.participants = []; state.resultData = null; state.resultEntries = []; state.submission=null; renderPodiums();
     $("selectedPodiumTitle").textContent = podium.podiumName;
     $("selectedPodiumSub").textContent = podium.description || "Choose an event assigned to this Podium.";
     $("eventPicker").classList.remove("hidden"); $("participantError").textContent = "";
@@ -180,7 +180,7 @@
       const podium=state.selectedPodium, eventId=$("eventSelect").value;
       const data=await api("prize.getResults",{prizeToken:state.token,podiumId:podium.podiumId,eventId});
       if(data && data.exists) {
-        state.resultData=data; state.resultEntries=data.entries||[];
+        state.resultData=data; state.resultEntries=data.entries||[]; state.submission=data.submission||null;
         renderResultEditor();
       } else {
         state.resultData=null; state.resultEntries=[];
@@ -203,7 +203,7 @@
     host.innerHTML='<div class="note"><span class="loading"></span>Preparing result draft…</div>';
     try {
       const data=await api("prize.prepareResults",{prizeToken:state.token,podiumId:podium.podiumId,eventId});
-      state.resultData=data;state.resultEntries=data.entries||[];renderResultEditor();
+      state.resultData=data;state.resultEntries=data.entries||[];state.submission=null;renderResultEditor();
     } catch(err) { host.textContent=err.message; }
   }
 
@@ -213,7 +213,7 @@
     const panel=document.createElement("div");panel.className="panel";panel.style.padding="18px";
     const head=document.createElement("div");head.className="toolbar";
     const title=document.createElement("strong");title.textContent="Event result draft";
-    const status=document.createElement("span");status.className="pill";status.textContent=locked?"SUBMITTED · LOCKED":(result.status||"DRAFT");head.append(title,status);panel.append(head);
+    const status=document.createElement("span");status.className="pill";status.textContent=String(result.status||"DRAFT").toUpperCase()==="SUBMITTED"?"SUBMITTED · LOCKED":(String(result.status||"").toUpperCase()==="SUBMITTING"?"SUBMISSION PENDING · LOCKED":(result.status||"DRAFT"));head.append(title,status);panel.append(head);
     const intro=document.createElement("p");intro.className="note";intro.textContent=`${data.summary?.entries||state.resultEntries.length} team/solo entries · ${data.summary?.participants||0} participants. Enter each entry's final outcome once; it applies to all members.`;panel.append(intro);
     if(data.summary?.missingContingent) {const warning=document.createElement("p");warning.className="error";warning.textContent=`Warning: ${data.summary.missingContingent} entry/entries have no ContingentID. Resolve this before final submission.`;panel.append(warning);}
     const tableWrap=document.createElement("div");tableWrap.className="table-wrap";const table=document.createElement("table");table.style.minWidth="900px";
@@ -230,9 +230,9 @@
     });
     table.append(tbody);tableWrap.append(table);panel.append(tableWrap);
     const foot=document.createElement("div");foot.className="toolbar";
-    const note=document.createElement("span");note.className="note";note.textContent=locked?"Submitted results are locked in this phase.":"Draft only. No points are credited until the later final-submission step.";
+    const note=document.createElement("span");note.className="note";note.textContent=String(result.status||"").toUpperCase()==="SUBMITTED"?"Final submission complete. Points have been credited and this result is locked.":(String(result.status||"").toUpperCase()==="SUBMITTING"?"Submission is safely paused. Resume final submission to complete ledger crediting; editing remains locked.":"Draft only. No points are credited until you choose Final Submit.");
     foot.append(note);
-    if(!locked){const save=document.createElement("button");save.className="btn";save.textContent="Save Draft";save.addEventListener("click",saveDraft);foot.append(save);}
+    if(!locked){const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="9px";actions.style.flexWrap="wrap";const save=document.createElement("button");save.className="btn secondary";save.textContent="Save Draft";save.addEventListener("click",saveDraft);const submit=document.createElement("button");submit.className="btn";submit.textContent="Final Submit & Credit Points";submit.addEventListener("click",submitResults);actions.append(save,submit);foot.append(actions);} else if(String(result.status||"").toUpperCase()==="SUBMITTING"){const resume=document.createElement("button");resume.className="btn";resume.textContent="Resume Final Submission";resume.addEventListener("click",submitResults);foot.append(resume);} else if(state.submission){const summary=document.createElement("span");summary.className="success";summary.textContent=`${state.submission.contingentsCredited||0} contingent(s) · ${state.submission.netPointsCredited||0} net points credited`;foot.append(summary);}
     panel.append(foot);host.append(panel);
   }
 
@@ -251,9 +251,33 @@
     } catch(err) { $("participantError").textContent=err.message;setBusy(btn,false); }
   }
 
+  async function submitResults(event) {
+    const btn=event.currentTarget, host=$("resultWorkflow");
+    const changes=state.resultEntries.map(entry=>{
+      const value=field=>{const el=host.querySelector(`[data-entry-id="${CSS.escape(entry.entryId)}"][data-field="${field}"]`);return el?(el.type==="checkbox"?el.checked:el.value):(entry[field]??"");};
+      return {entryId:entry.entryId,qualificationStatus:value("qualificationStatus"),placement:value("placement"),npor:value("npor"),npoq:value("npoq")};
+    });
+    if(!changes.length){$("participantError").textContent="There are no result entries to submit.";return;}
+    const incomplete=changes.filter(x=>!x.qualificationStatus);
+    if(incomplete.length){$("participantError").textContent=`${incomplete.length} entry/entries still need a Qualification decision.`;return;}
+    const missing=Number(state.resultData?.summary?.missingContingent||0);
+    if(missing){$("participantError").textContent=`Submission blocked: ${missing} entry/entries have no ContingentID. Resolve the source data first.`;return;}
+    const confirmed=window.confirm("FINAL SUBMISSION\n\nThis will calculate points using the enabled scoring rules for this Podium, credit the contingents, and lock this event result. Drafts do not credit points.\n\nContinue with final submission?");
+    if(!confirmed)return;
+    setBusy(btn,true,"Submitting & crediting…");$("participantError").textContent="";
+    try {
+      if(String(state.resultData?.result?.status||"").toUpperCase()==="DRAFT") {
+        await api("prize.saveResults",{prizeToken:state.token,resultId:state.resultData.result.resultId,entries:changes});
+      }
+      const response=await api("prize.submitResults",{prizeToken:state.token,resultId:state.resultData.result.resultId,confirm:true});
+      state.resultData=response.result;state.resultEntries=response.result.entries||[];state.submission=response.submission||null;renderResultEditor();
+      const msg=document.createElement("p");msg.className="success";msg.textContent=response.message||"Final results submitted.";$("resultWorkflow").prepend(msg);
+    } catch(err) { $("participantError").textContent=err.message;setBusy(btn,false); }
+  }
+
   $("logoutBtn").addEventListener("click", async () => {
     try { if (state.token) await api("prize.logout", { prizeToken: state.token }); } catch (_) {}
-    sessionStorage.removeItem(TOKEN_KEY); state.token=""; state.podiums=[]; state.selectedPodium=null; state.resultData=null; state.resultEntries=[]; showLogin();
+    sessionStorage.removeItem(TOKEN_KEY); state.token=""; state.podiums=[]; state.selectedPodium=null; state.resultData=null; state.resultEntries=[]; state.submission=null; showLogin();
   });
 
   restoreSession();
